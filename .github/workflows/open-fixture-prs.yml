@@ -1,0 +1,24 @@
+name: Open synthetic review pull requests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Open the two fixture pull requests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for part in first final; do
+            branch="qa/review-e2e-$part"
+            existing=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --base qa/review-required --head "$branch" --json number --jq 'length')
+            if [[ "$existing" == 0 ]]; then
+              gh pr create --repo "$GITHUB_REPOSITORY" --base qa/review-required --head "$branch" --title "test: 합성 리뷰 검증 $part" --body "World Map의 리뷰 필수 브랜치 검증에 쓰는 합성 Swift 변경입니다."
+            fi
+          done
